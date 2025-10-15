@@ -262,3 +262,90 @@ namespace StoreInventory
             AddProduct(new Product("Футбольный мяч", 2000, 15, ProductCategory.Sports));
         }
     }
+    public static class SalesManager
+    {
+        private static Stack<SaleRecord> salesHistory = new Stack<SaleRecord>();
+        private static List<SaleRecord> allSales = new List<SaleRecord>();
+
+        public static void RecordSale(Product product, int quantity)
+        {
+            var saleRecord = new SaleRecord(product, quantity);
+            salesHistory.Push(saleRecord);
+            allSales.Add(saleRecord);
+        }
+
+        public static void UndoLastSale()
+        {
+            if (salesHistory.Count == 0)
+            {
+                Console.WriteLine("История продаж пуста.");
+                return;
+            }
+
+            var lastSale = salesHistory.Pop();
+            var product = InventoryManager.FindProductByCode(lastSale.ProductCode);
+
+            if (product != null)
+            {
+                product.Quantity += lastSale.Quantity;
+                allSales.Remove(lastSale);
+                Console.WriteLine($"Отменена последняя продажа: {lastSale.ProductName} x {lastSale.Quantity}");
+            }
+            else
+            {
+                Console.WriteLine("Товар из последней продажи не найден в инвентаре.");
+            }
+        }
+
+        public static void DisplaySalesHistory()
+        {
+            if (salesHistory.Count == 0)
+            {
+                Console.WriteLine("История продаж пуста.");
+                return;
+            }
+
+            Console.WriteLine("\n=== ИСТОРИЯ ПРОДАЖ (последние 10) ===");
+            var recentSales = salesHistory.Take(10);
+            foreach (var sale in recentSales)
+            {
+                Console.WriteLine(sale);
+            }
+        }
+
+        public static void GenerateSalesReport()
+        {
+            if (allSales.Count == 0)
+            {
+                Console.WriteLine("Нет данных о продажах.");
+                return;
+            }
+
+            Console.WriteLine("\n=== ОТЧЕТ О ПРОДАЖАХ ===");
+            Console.WriteLine($"Период: {allSales.Min(s => s.SaleDate):yyyy-MM-dd} - {allSales.Max(s => s.SaleDate):yyyy-MM-dd}");
+            Console.WriteLine($"Всего продаж: {allSales.Count}");
+            Console.WriteLine($"Общее количество проданных товаров: {allSales.Sum(s => s.Quantity)}");
+            Console.WriteLine($"Общая сумма продаж: {allSales.Sum(s => s.TotalAmount):C}");
+
+            Console.WriteLine("\nДетали по продажам:");
+            foreach (var sale in allSales)
+            {
+                Console.WriteLine(sale);
+            }
+
+            var salesByProduct = allSales.GroupBy(s => s.ProductCode)
+                                        .Select(g => new
+                                        {
+                                            ProductName = g.First().ProductName,
+                                            TotalQuantity = g.Sum(s => s.Quantity),
+                                            TotalAmount = g.Sum(s => s.TotalAmount)
+                                        });
+
+            Console.WriteLine("\nПродажи по товарам:");
+            foreach (var productSales in salesByProduct)
+            {
+                Console.WriteLine($"- {productSales.ProductName}: {productSales.TotalQuantity} шт., {productSales.TotalAmount:C}");
+            }
+        }
+    }
+    
