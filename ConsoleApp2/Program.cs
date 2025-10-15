@@ -123,3 +123,142 @@ namespace StoreInventory
             Console.WriteLine("Товар с указанным кодом не найден.");
             return false;
         }
+        public static void OrderSupply(string code, int quantity)
+        {
+            if (string.IsNullOrEmpty(code))
+            {
+                Console.WriteLine("Код товара не может быть пустым.");
+                return;
+            }
+
+            if (quantity <= 0)
+            {
+                Console.WriteLine("Количество для поставки должно быть положительным.");
+                return;
+            }
+
+            var product = products.FirstOrDefault(p => p.Code == code);
+            if (product != null)
+            {
+                product.Quantity += quantity;
+                Console.WriteLine($"Поставка товара '{product.Name}' на {quantity} единиц выполнена. Новое количество: {product.Quantity}");
+            }
+            else
+            {
+                Console.WriteLine("Товар с указанным кодом не найден.");
+            }
+        }
+
+        public static bool SellProduct(string code, int quantity)
+        {
+            if (string.IsNullOrEmpty(code))
+            {
+                Console.WriteLine("Код товара не может быть пустым.");
+                return false;
+            }
+
+            if (quantity <= 0)
+            {
+                Console.WriteLine("Количество для продажи должно быть положительным.");
+                return false;
+            }
+
+            var product = products.FirstOrDefault(p => p.Code == code);
+            if (product != null)
+            {
+                if (product.Quantity >= quantity)
+                {
+                    product.Quantity -= quantity;
+                    Console.WriteLine($"Продажа товара '{product.Name}' в количестве {quantity} единиц выполнена. Остаток: {product.Quantity}");
+                    SalesManager.RecordSale(product, quantity);
+                    return true;
+                }
+                else
+                {
+                    Console.WriteLine($"Недостаточно товара на складе. Доступно: {product.Quantity}, запрошено: {quantity}");
+                    return false;
+                }
+            }
+            else
+            {
+                Console.WriteLine("Товар с указанным кодом не найден.");
+                return false;
+            }
+        }
+
+        public static void DisplayAllProducts()
+        {
+            if (products.Count == 0)
+            {
+                Console.WriteLine("Список товаров пуст.");
+                return;
+            }
+
+            Console.WriteLine("\n=== ВСЕ ТОВАРЫ ===");
+            foreach (var product in products)
+            {
+                Console.WriteLine(product);
+            }
+        }
+
+        public static void SearchProducts(string searchTerm, SearchMenuOption searchType)
+        {
+            if (string.IsNullOrEmpty(searchTerm))
+            {
+                Console.WriteLine("Поисковый запрос не может быть пустым.");
+                return;
+            }
+
+            List<Product> results = new List<Product>();
+
+            switch (searchType)
+            {
+                case SearchMenuOption.ByCode:
+                    results = products.Where(p => p.Code.Contains(searchTerm)).ToList();
+                    break;
+                case SearchMenuOption.ByName:
+                    results = products.Where(p => p.Name.Contains(searchTerm, StringComparison.OrdinalIgnoreCase)).ToList();
+                    break;
+                case SearchMenuOption.ByCategory:
+                    if (Enum.TryParse(searchTerm, true, out ProductCategory categoryValue))
+                    {
+                        results = products.Where(p => p.Category == categoryValue).ToList();
+                    }
+                    else
+                    {
+                        Console.WriteLine("Неверная категория товара.");
+                        return;
+                    }
+                    break;
+            }
+
+            if (results.Count == 0)
+            {
+                Console.WriteLine("Товары не найдены.");
+                return;
+            }
+
+            Console.WriteLine($"\n=== РЕЗУЛЬТАТЫ ПОИСКА ({results.Count} найденно) ===");
+            foreach (var product in results)
+            {
+                Console.WriteLine(product);
+            }
+        }
+
+        public static Product? FindProductByCode(string code)
+        {
+            if (string.IsNullOrEmpty(code))
+                return null;
+
+            return products.FirstOrDefault(p => p.Code == code);
+        }
+
+        public static void AddTestData()
+        {
+            AddProduct(new Product("Ноутбук HP", 50000, 10, ProductCategory.Electronics));
+            AddProduct(new Product("Футболка", 1500, 50, ProductCategory.Clothing));
+            AddProduct(new Product("Хлеб", 50, 100, ProductCategory.Food));
+            AddProduct(new Product("Война и мир", 800, 25, ProductCategory.Books));
+            AddProduct(new Product("Футбольный мяч", 2000, 15, ProductCategory.Sports));
+        }
+    }
