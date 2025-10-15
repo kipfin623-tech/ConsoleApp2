@@ -348,4 +348,286 @@ namespace StoreInventory
             }
         }
     }
-    
+    class Program
+    {
+        static void Main(string[] args)
+        {
+            Console.WriteLine("=== СИСТЕМА УЧЕТА ТОВАРОВ ===");
+            InventoryManager.AddTestData();
+
+            while (true)
+            {
+                DisplayMainMenu();
+
+                string? input = Console.ReadLine();
+                if (string.IsNullOrEmpty(input))
+                {
+                    Console.WriteLine("Неверный выбор. Попробуйте снова.");
+                    continue;
+                }
+
+                if (Enum.TryParse(input, out MainMenuOption choice))
+                {
+                    ProcessMainMenuChoice(choice);
+                }
+                else
+                {
+                    Console.WriteLine("Неверный выбор. Попробуйте снова.");
+                }
+            }
+        }
+
+        static void DisplayMainMenu()
+        {
+            Console.WriteLine("\n=== ГЛАВНОЕ МЕНЮ ===");
+            foreach (MainMenuOption option in Enum.GetValues(typeof(MainMenuOption)))
+            {
+                Console.WriteLine($"{(int)option}. {GetMenuOptionDescription(option)}");
+            }
+            Console.Write("Выберите действие: ");
+        }
+
+        static string GetMenuOptionDescription(MainMenuOption option)
+        {
+            return option switch
+            {
+                MainMenuOption.AddProduct => "Добавить товар",
+                MainMenuOption.RemoveProduct => "Удалить товар",
+                MainMenuOption.OrderSupply => "Заказать поставку товара",
+                MainMenuOption.SellProduct => "Продать товар",
+                MainMenuOption.ShowAllProducts => "Показать все товары",
+                MainMenuOption.SearchProducts => "Поиск товаров",
+                MainMenuOption.SalesHistory => "История продаж",
+                MainMenuOption.SalesReport => "Отчет о продажах",
+                MainMenuOption.Exit => "Выход",
+                _ => "Неизвестная опция"
+            };
+        }
+
+        static void ProcessMainMenuChoice(MainMenuOption choice)
+        {
+            switch (choice)
+            {
+                case MainMenuOption.AddProduct:
+                    AddProduct();
+                    break;
+                case MainMenuOption.RemoveProduct:
+                    RemoveProduct();
+                    break;
+                case MainMenuOption.OrderSupply:
+                    OrderSupply();
+                    break;
+                case MainMenuOption.SellProduct:
+                    SellProduct();
+                    break;
+                case MainMenuOption.ShowAllProducts:
+                    InventoryManager.DisplayAllProducts();
+                    break;
+                case MainMenuOption.SearchProducts:
+                    SearchProducts();
+                    break;
+                case MainMenuOption.SalesHistory:
+                    DisplaySalesHistoryMenu();
+                    break;
+                case MainMenuOption.SalesReport:
+                    SalesManager.GenerateSalesReport();
+                    break;
+                case MainMenuOption.Exit:
+                    Console.WriteLine("Выход из программы...");
+                    Environment.Exit(0);
+                    break;
+                default:
+                    Console.WriteLine("Неверный выбор. Попробуйте снова.");
+                    break;
+            }
+        }
+
+        static void DisplaySalesHistoryMenu()
+        {
+            Console.WriteLine("\n=== ИСТОРИЯ ПРОДАЖ ===");
+            Console.WriteLine("1. Показать историю продаж");
+            Console.WriteLine("2. Отменить последнюю продажу");
+            Console.Write("Выберите действие: ");
+
+            string? input = Console.ReadLine();
+            if (int.TryParse(input, out int subChoice))
+            {
+                switch (subChoice)
+                {
+                    case 1:
+                        SalesManager.DisplaySalesHistory();
+                        break;
+                    case 2:
+                        SalesManager.UndoLastSale();
+                        break;
+                    default:
+                        Console.WriteLine("Неверный выбор.");
+                        break;
+                }
+            }
+            else
+            {
+                Console.WriteLine("Неверный ввод.");
+            }
+        }
+
+        static void AddProduct()
+        {
+            try
+            {
+                Console.Write("Введите название товара: ");
+                string? nameInput = Console.ReadLine();
+                if (string.IsNullOrWhiteSpace(nameInput))
+                {
+                    Console.WriteLine("Название товара не может быть пустым.");
+                    return;
+                }
+
+                Console.Write("Введите цену товара: ");
+                string? priceInput = Console.ReadLine();
+                if (!decimal.TryParse(priceInput, out decimal price) || price <= 0)
+                {
+                    Console.WriteLine("Цена должна быть положительным числом.");
+                    return;
+                }
+
+                Console.Write("Введите количество: ");
+                string? quantityInput = Console.ReadLine();
+                if (!int.TryParse(quantityInput, out int quantity) || quantity < 0)
+                {
+                    Console.WriteLine("Количество должно быть неотрицательным числом.");
+                    return;
+                }
+
+                Console.WriteLine("Доступные категории:");
+                foreach (var cat in Enum.GetValues(typeof(ProductCategory)))
+                {
+                    Console.WriteLine($"- {cat}");
+                }
+                Console.Write("Выберите категорию: ");
+
+                string? categoryInput = Console.ReadLine();
+                if (Enum.TryParse(categoryInput, true, out ProductCategory selectedCategory))
+                {
+                    Product product = new Product(nameInput, price, quantity, selectedCategory);
+                    InventoryManager.AddProduct(product);
+                }
+                else
+                {
+                    Console.WriteLine("Неверная категория товара.");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Ошибка: {ex.Message}");
+            }
+        }
+
+        static void RemoveProduct()
+        {
+            Console.Write("Введите код товара для удаления: ");
+            string? code = Console.ReadLine();
+            if (!string.IsNullOrEmpty(code))
+            {
+                InventoryManager.RemoveProduct(code);
+            }
+            else
+            {
+                Console.WriteLine("Код товара не может быть пустым.");
+            }
+        }
+
+        static void OrderSupply()
+        {
+            Console.Write("Введите код товара для поставки: ");
+            string? code = Console.ReadLine();
+            if (string.IsNullOrEmpty(code))
+            {
+                Console.WriteLine("Код товара не может быть пустым.");
+                return;
+            }
+
+            Console.Write("Введите количество для поставки: ");
+            string? quantityInput = Console.ReadLine();
+            if (int.TryParse(quantityInput, out int quantity) && quantity > 0)
+            {
+                InventoryManager.OrderSupply(code, quantity);
+            }
+            else
+            {
+                Console.WriteLine("Количество должно быть положительным числом.");
+            }
+        }
+
+        static void SellProduct()
+        {
+            Console.Write("Введите код товара для продажи: ");
+            string? code = Console.ReadLine();
+            if (string.IsNullOrEmpty(code))
+            {
+                Console.WriteLine("Код товара не может быть пустым.");
+                return;
+            }
+
+            Console.Write("Введите количество для продажи: ");
+            string? quantityInput = Console.ReadLine();
+            if (int.TryParse(quantityInput, out int quantity) && quantity > 0)
+            {
+                InventoryManager.SellProduct(code, quantity);
+            }
+            else
+            {
+                Console.WriteLine("Количество должно быть положительным числом.");
+            }
+        }
+
+        static void SearchProducts()
+        {
+            Console.WriteLine("Выберите тип поиска:");
+            foreach (SearchMenuOption option in Enum.GetValues(typeof(SearchMenuOption)))
+            {
+                Console.WriteLine($"{(int)option}. {GetSearchOptionDescription(option)}");
+            }
+            Console.Write("Ваш выбор: ");
+
+            string? searchChoice = Console.ReadLine();
+            if (Enum.TryParse(searchChoice, out SearchMenuOption searchType))
+            {
+                string prompt = searchType switch
+                {
+                    SearchMenuOption.ByCode => "Введите код для поиска: ",
+                    SearchMenuOption.ByName => "Введите название для поиска: ",
+                    SearchMenuOption.ByCategory => "Введите категорию для поиска: ",
+                    _ => "Введите значение для поиска: "
+                };
+
+                Console.Write(prompt);
+                string? searchTerm = Console.ReadLine();
+
+                if (!string.IsNullOrEmpty(searchTerm))
+                {
+                    InventoryManager.SearchProducts(searchTerm, searchType);
+                }
+                else
+                {
+                    Console.WriteLine("Поисковый запрос не может быть пустым.");
+                }
+            }
+            else
+            {
+                Console.WriteLine("Неверный выбор.");
+            }
+        }
+
+        static string GetSearchOptionDescription(SearchMenuOption option)
+        {
+            return option switch
+            {
+                SearchMenuOption.ByCode => "По коду",
+                SearchMenuOption.ByName => "По названию",
+                SearchMenuOption.ByCategory => "По категории",
+                _ => "Неизвестный тип поиска"
+            };
+        }
+    }
+}
