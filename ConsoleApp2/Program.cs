@@ -63,3 +63,10 @@ namespace StoreInventory
             return "1" + DateTime.Now.Ticks.ToString().Substring(10);
         }
 
+        public override string ToString()
+        {
+            return $"Код: {Code}, Название: {Name}, Цена: {Price:C}, " +
+                   $"Количество: {Quantity}, В наличии: {(InStock ? "Да" : "Нет")}, " +
+                   $"Категория: {Category}";
+        }
+    }
