@@ -70,3 +70,56 @@ namespace StoreInventory
                    $"Категория: {Category}";
         }
     }
+    public class SaleRecord
+    {
+        public string ProductCode { get; set; }
+        public string ProductName { get; set; }
+        public decimal UnitPrice { get; set; }
+        public int Quantity { get; set; }
+        public decimal TotalAmount => UnitPrice * Quantity;
+        public DateTime SaleDate { get; set; }
+
+        public SaleRecord(Product product, int quantity)
+        {
+            ProductCode = product.Code;
+            ProductName = product.Name;
+            UnitPrice = product.Price;
+            Quantity = quantity;
+            SaleDate = DateTime.Now;
+        }
+
+        public override string ToString()
+        {
+            return $"{SaleDate:yyyy-MM-dd HH:mm} - {ProductName} ({ProductCode}) - " +
+                   $"{Quantity} x {UnitPrice:C} = {TotalAmount:C}";
+        }
+    }
+
+    public static class InventoryManager
+    {
+        private static List<Product> products = new List<Product>();
+
+        public static void AddProduct(Product product)
+        {
+            products.Add(product);
+            Console.WriteLine($"Товар '{product.Name}' успешно добавлен!");
+        }
+
+        public static bool RemoveProduct(string code)
+        {
+            if (string.IsNullOrEmpty(code))
+            {
+                Console.WriteLine("Код товара не может быть пустым.");
+                return false;
+            }
+
+            var product = products.FirstOrDefault(p => p.Code == code);
+            if (product != null)
+            {
+                products.Remove(product);
+                Console.WriteLine($"Товар '{product.Name}' успешно удален!");
+                return true;
+            }
+            Console.WriteLine("Товар с указанным кодом не найден.");
+            return false;
+        }
